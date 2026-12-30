@@ -7,10 +7,21 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: IHgUXHeoGsWZxCv3ZHzt
       POSTGRES_DB: athena_db
+    # NO publicar 5432 en 0.0.0.0: los microservicios y exportadores llegan por
+    # la red interna de Docker (mi_signes_networks). El bind a loopback permite
+    # administrar con DBeaver únicamente mediante túnel SSH al servidor:
+    #   ssh -N -L 5432:127.0.0.1:5432 root@edenahealth.ink
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    networks:
+      - mi_signes_networks
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d athena_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
 
 volumes:
   postgres_data:
